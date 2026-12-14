@@ -16,7 +16,8 @@ with strategic Gemini **Flash/Pro** model routing, strict **Pydantic v2** JSON
 schemas, **Human-in-the-Loop (HITL)** booking confirmation gates, **OpenTelemetry**
 distributed tracing, structured **JSON intent-vs-outcome logging**, active **PII
 redaction**, persistent + asynchronous memory, **Terraform IaC**, **GitHub
-Actions CI**, and operator-controlled **Vertex AI Agent Runtime** deployments.
+Actions CI**, and operator-controlled **Gemini Enterprise Agent Platform (Agent
+Runtime)** deployments.
 
 ![TripPilot Multi-Agent Travel Concierge Architecture](docs/architecture.jpg)
 
@@ -66,7 +67,7 @@ trippilot_agent (Coordinator · Gemini Flash)
 | | Guided Error Handling | `app/tools/errors.py` (`ToolErrorResponse` with recovery steps & `valid_alternatives`) |
 | **2. Context & Memory** | Robust System Instructions | `app/instructions.py` + `GlobalInstructionPlugin` in `app/agent.py` |
 | | History Compaction | `app/memory/compaction.py` (`EventsCompactionConfig`, `ContextCacheConfig`, token-budget sliding window) |
-| | Persistent Session State | `app/memory/session_store.py` (`SqliteSessionService` / `DatabaseSessionService` / `VertexAiSessionService`) & `app/memory/knowledge_store.py` (SQLite vector store / Vertex AI Search) |
+| | Persistent Session State | `app/memory/session_store.py` (`SqliteSessionService` / `DatabaseSessionService` / Agent Platform Sessions) & `app/memory/knowledge_store.py` (SQLite vector store / Agent Platform Search) |
 | | Async Memory Operations | `app/memory/async_memory.py` (`asyncio.create_task` background consolidation -> Memory Bank / SQLite) |
 | **3. Orchestration & Logic** | Multi-Agent Patterns | `app/agents/sub_agents.py` & `app/agent.py` (`Coordinator`, `SequentialAgent`, `LoopAgent`, `BaseAgent`) |
 | | Strategic Model Routing | `app/routing.py` (`gemini-3-flash-preview` for extraction/critic/presentation/execution/compaction; `gemini-3.1-pro-preview` for multi-city & disruption planning) |
@@ -139,7 +140,7 @@ make infra-plan PROJECT_ID=YOUR_GCP_PROJECT_ID
 # 3. Provision single-project Terraform IaC (Agent Runtime, SDP Inspect/De-identify templates, Secret Manager, Agent Identity IAM, Telemetry)
 make infra-apply PROJECT_ID=YOUR_GCP_PROJECT_ID
 
-# 4. Deploy TripPilot to Vertex AI Agent Runtime (wires SDP templates, Secret Manager, Cloud Trace)
+# 4. Deploy TripPilot to Agent Runtime on Gemini Enterprise Agent Platform (wires SDP templates, Secret Manager, Cloud Trace)
 make deploy PROJECT_ID=YOUR_GCP_PROJECT_ID
 
 # 5. Redeploy after code changes (runs lint + unit tests, confirms project, updates live agent)
