@@ -18,6 +18,11 @@ distributed tracing, structured **JSON intent-vs-outcome logging**, active **PII
 redaction**, persistent + asynchronous memory, **Terraform IaC**, **GitHub
 Actions CI**, and operator-controlled **Vertex AI Agent Runtime** deployments.
 
+![TripPilot Multi-Agent Travel Concierge Architecture](docs/architecture.jpg)
+
+<details>
+<summary>Text execution flow (agent &amp; plugin call hierarchy)</summary>
+
 ```text
 User Request
    │
@@ -47,6 +52,8 @@ trippilot_agent (Coordinator · Gemini Flash)
    • Non-blocking Async Memory Consolidation (PII-scrubbed -> Memory Bank / SQLite)
 ```
 
+</details>
+
 ---
 
 ## AgentOps Capabilities & Architecture Map
@@ -62,7 +69,7 @@ trippilot_agent (Coordinator · Gemini Flash)
 | | Persistent Session State | `app/memory/session_store.py` (`SqliteSessionService` / `DatabaseSessionService` / `VertexAiSessionService`) & `app/memory/knowledge_store.py` (SQLite vector store / Vertex AI Search) |
 | | Async Memory Operations | `app/memory/async_memory.py` (`asyncio.create_task` background consolidation -> Memory Bank / SQLite) |
 | **3. Orchestration & Logic** | Multi-Agent Patterns | `app/agents/sub_agents.py` & `app/agent.py` (`Coordinator`, `SequentialAgent`, `LoopAgent`, `BaseAgent`) |
-| | Strategic Model Routing | `app/routing.py` (Flash for extraction/critic/presentation/execution/compaction; Pro for multi-city & disruption planning) |
+| | Strategic Model Routing | `app/routing.py` (`gemini-3-flash-preview` for extraction/critic/presentation/execution/compaction; `gemini-3.1-pro-preview` for multi-city & disruption planning) |
 | | Guardrails & Policy Plugins | `app/plugins/guardrails.py` (`TripPilotGuardrailPlugin` + optional GCP Model Armor + output PII scrubber) |
 | | Human-in-the-Loop Hooks | `app/hitl.py` (`ApprovalGate` + `FunctionTool(..., require_confirmation=requires_human_booking_approval)`) |
 | **4. Observability & Tracing** | Structured JSON Logging | `app/observability/logging.py` (`structlog` JSON renderer with Cloud Logging `severity` & trace IDs) |
@@ -70,8 +77,8 @@ trippilot_agent (Coordinator · Gemini Flash)
 | | Distributed Tracing | `app/observability/tracing.py` (OpenTelemetry `TracerProvider` + `CloudTraceSpanExporter`) |
 | | PII Redaction | `app/observability/pii.py` (`PIIRedactor` with Google Cloud Sensitive Data Protection `dlp_v2` templates + deterministic regex fallback) & `deployment/terraform/single-project/sdp.tf` |
 | **5. Infrastructure & CI** | Automated Evaluation Suites | `tests/eval/datasets/trippilot-golden.json`, `tests/eval/eval_config.yaml`, `tests/unit/` |
-| | Infrastructure as Code & Ops | `deployment/terraform/single-project/`, `agents-cli-manifest.yaml`, `Makefile`, `scripts/deploy_ops.sh`, `.github/workflows/ci.yaml` |
-| | Secure Secret Management | `app/secrets.py` (GCP Secret Manager client + local env fallback) + `deployment/terraform/single-project/secrets.tf` |
+| | Infrastructure as Code & Ops | `deployment/terraform/single-project/` (Agent Runtime, SDP templates, Secret Manager, Cloud DLP & Agent Identity IAM, BigQuery/GCS telemetry), `agents-cli-manifest.yaml`, `Makefile`, `scripts/deploy_ops.sh`, `.github/workflows/ci.yaml` |
+| | Secure Secret Management | `app/secrets.py` (GCP Secret Manager client + local env fallback) & `deployment/terraform/single-project/secrets.tf` (`AGENT_IDENTITY` + service-agent IAM bindings) |
 
 ---
 
@@ -129,10 +136,10 @@ make check-gcp PROJECT_ID=YOUR_GCP_PROJECT_ID
 # 2. Preview single-project Terraform plan (read-only, no cloud changes)
 make infra-plan PROJECT_ID=YOUR_GCP_PROJECT_ID
 
-# 3. Provision single-project Terraform IaC (Agent Runtime, Secret Manager, Cloud DLP IAM, Telemetry)
+# 3. Provision single-project Terraform IaC (Agent Runtime, SDP Inspect/De-identify templates, Secret Manager, Agent Identity IAM, Telemetry)
 make infra-apply PROJECT_ID=YOUR_GCP_PROJECT_ID
 
-# 4. Deploy TripPilot to Vertex AI Agent Runtime
+# 4. Deploy TripPilot to Vertex AI Agent Runtime (wires SDP templates, Secret Manager, Cloud Trace)
 make deploy PROJECT_ID=YOUR_GCP_PROJECT_ID
 
 # 5. Redeploy after code changes (runs lint + unit tests, confirms project, updates live agent)

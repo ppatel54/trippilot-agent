@@ -2,16 +2,19 @@
 
 This directory contains evaluation datasets for testing agent behavior.
 
-`basic-dataset.json` tests the sample weather agent the project was created with.
-When you replace that agent, replace these cases with prompts your agent should
-handle; otherwise `agents-cli eval run` grades it on weather questions.
+`trippilot-golden.json` is TripPilot's 6-case golden evaluation dataset covering
+multi-city itinerary planning, flight disruption rebooking, HITL confirmation
+gating, guided error recovery, PII redaction & async preference memory, and
+prompt-injection guardrail defense.
 
 ## Running Evaluations
 
-### Default Dataset
+### Golden Dataset
 ```bash
-# Run the agent over the default dataset and grade the traces
-agents-cli eval run
+# Run TripPilot over the golden dataset and grade traces with eval_config.yaml
+agents-cli eval run \
+  --dataset tests/eval/datasets/trippilot-golden.json \
+  --config tests/eval/eval_config.yaml
 ```
 
 ### Custom Dataset
@@ -96,7 +99,7 @@ user message; `eval generate` appends the next agent response.
 
 You can create custom datasets in two ways:
 
-1. **By Hand**: Copy `basic-dataset.json` as a template and manually add evaluation cases.
+1. **By Hand**: Copy `trippilot-golden.json` as a template and manually add evaluation cases.
 2. **Synthesize**: Use the synthetic dataset generation command to generate conversation scenarios:
    ```bash
    agents-cli eval dataset synthesize --count 10
