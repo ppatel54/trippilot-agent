@@ -152,3 +152,4 @@ make status PROJECT_ID=YOUR_GCP_PROJECT_ID
 # 7. Cleanly tear down all Terraform-managed GCP resources (prompts for 'DESTROY')
 make destroy PROJECT_ID=YOUR_GCP_PROJECT_ID
 ```
+
