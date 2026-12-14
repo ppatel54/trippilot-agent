@@ -19,10 +19,11 @@ locals {
 resource "google_vertex_ai_reasoning_engine" "app" {
   # Only google-beta has spec.agent_card, which ignore_changes below must name.
   provider     = google-beta
-  display_name = var.project_name
-  description  = "Agent deployed via Terraform"
-  region       = var.region
-  project      = var.project_id
+  display_name    = var.project_name
+  description     = "Agent deployed via Terraform"
+  region          = var.region
+  project         = var.project_id
+  deletion_policy = "FORCE"
 
   spec {
     agent_framework = var.agent_framework
