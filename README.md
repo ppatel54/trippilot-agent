@@ -15,8 +15,8 @@ TripPilot implements a multi-agent **Coordinator + Sequential/Loop** workflow
 with strategic Gemini **Flash/Pro** model routing, strict **Pydantic v2** JSON
 schemas, **Human-in-the-Loop (HITL)** booking confirmation gates, **OpenTelemetry**
 distributed tracing, structured **JSON intent-vs-outcome logging**, active **PII
-redaction**, persistent + asynchronous memory, **Terraform IaC**, and **GitHub
-Actions CI/CD** targeting **Vertex AI Agent Runtime**.
+redaction**, persistent + asynchronous memory, **Terraform IaC**, **GitHub
+Actions CI**, and operator-controlled **Vertex AI Agent Runtime** deployments.
 
 ```text
 User Request
@@ -35,6 +35,8 @@ trippilot_agent (Coordinator · Gemini Flash)
    │                 • search_available_flights + check_hotel_inventory + lookup_travel_policy
    │            b. budget_feasibility_critic_agent (Gemini Flash · Pydantic output_schema)
    │            c. itinerary_escalation_checker (BaseAgent · exits on pass/block)
+   │       3. itinerary_presenter_agent (Gemini Flash)
+   │            • Formats critic-verified itinerary & HITL confirmation summary
    └──► reservation_executor_agent (Gemini Flash · HITL Gated)
            • commit_travel_reservation (require_confirmation + approval token)
            • rebook_disrupted_leg (require_confirmation + approval token)
@@ -47,9 +49,9 @@ trippilot_agent (Coordinator · Gemini Flash)
 
 ---
 
-## AgentOps Code Evidence Matrix (19 / 19 Criteria)
+## AgentOps Capabilities & Architecture Map
 
-| Category | Criterion | Code Evidence |
+| Area | Capability | Implementation |
 | --- | --- | --- |
 | **1. Tool & Interface Design** | Comprehensive Tool Docstrings | `app/tools/travel_tools.py` |
 | | Descriptive Naming | `search_available_flights`, `check_hotel_inventory`, `lookup_travel_policy`, `save_traveler_preference`, `commit_travel_reservation`, `rebook_disrupted_leg` |
@@ -60,15 +62,15 @@ trippilot_agent (Coordinator · Gemini Flash)
 | | Persistent Session State | `app/memory/session_store.py` (`SqliteSessionService` / `DatabaseSessionService` / `VertexAiSessionService`) & `app/memory/knowledge_store.py` (SQLite vector store / Vertex AI Search) |
 | | Async Memory Operations | `app/memory/async_memory.py` (`asyncio.create_task` background consolidation -> Memory Bank / SQLite) |
 | **3. Orchestration & Logic** | Multi-Agent Patterns | `app/agents/sub_agents.py` & `app/agent.py` (`Coordinator`, `SequentialAgent`, `LoopAgent`, `BaseAgent`) |
-| | Strategic Model Routing | `app/routing.py` (Flash for extraction/critic/execution/compaction; Pro for multi-city & disruption planning) |
+| | Strategic Model Routing | `app/routing.py` (Flash for extraction/critic/presentation/execution/compaction; Pro for multi-city & disruption planning) |
 | | Guardrails & Policy Plugins | `app/plugins/guardrails.py` (`TripPilotGuardrailPlugin` + optional GCP Model Armor + output PII scrubber) |
 | | Human-in-the-Loop Hooks | `app/hitl.py` (`ApprovalGate` + `FunctionTool(..., require_confirmation=requires_human_booking_approval)`) |
 | **4. Observability & Tracing** | Structured JSON Logging | `app/observability/logging.py` (`structlog` JSON renderer with Cloud Logging `severity` & trace IDs) |
 | | Intent vs. Outcome Capture | `app/plugins/observability_plugin.py` (`log_intent` pre-action + `log_outcome` post-action) |
 | | Distributed Tracing | `app/observability/tracing.py` (OpenTelemetry `TracerProvider` + `CloudTraceSpanExporter`) |
 | | PII Redaction | `app/observability/pii.py` (`PIIRedactor` with Cloud DLP `dlp_v2` adapter + deterministic regex scrubber) |
-| **5. Infrastructure & CI/CD** | Automated Evaluation Suites | `tests/eval/datasets/trippilot-golden.json`, `tests/eval/eval_config.yaml`, `tests/unit/` |
-| | Infrastructure as Code | `deployment/terraform/` (single-project & CI/CD Terraform) + `agents-cli-manifest.yaml` + `.github/workflows/` |
+| **5. Infrastructure & CI** | Automated Evaluation Suites | `tests/eval/datasets/trippilot-golden.json`, `tests/eval/eval_config.yaml`, `tests/unit/` |
+| | Infrastructure as Code & Ops | `deployment/terraform/single-project/`, `agents-cli-manifest.yaml`, `Makefile`, `scripts/deploy_ops.sh`, `.github/workflows/ci.yaml` |
 | | Secure Secret Management | `app/secrets.py` (GCP Secret Manager client + local env fallback) + `deployment/terraform/single-project/secrets.tf` |
 
 ---
