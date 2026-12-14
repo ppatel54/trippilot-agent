@@ -76,6 +76,37 @@ def test_pii_redactor_scrubs_strings_and_nested_payloads() -> None:
     assert payload["route"] == "SFO->AUS"
 
 
+def test_pii_redactor_uses_configured_sdp_templates() -> None:
+    captured_requests: list[dict] = []
+
+    class FakeDlpClient:
+        def deidentify_content(self, *, request: dict):
+            captured_requests.append(request)
+            return SimpleNamespace(
+                item=SimpleNamespace(value="Contact [EMAIL_ADDRESS] for itinerary")
+            )
+
+    inspect_tmpl = "projects/demo-proj/locations/us-central1/inspectTemplates/trippilot-agent-pii-inspect"
+    deid_tmpl = "projects/demo-proj/locations/us-central1/deidentifyTemplates/trippilot-agent-pii-deidentify"
+    redactor = PIIRedactor(
+        project_id="demo-proj",
+        enable_gcp_dlp=True,
+        dlp_location="us-central1",
+        inspect_template_name=inspect_tmpl,
+        deidentify_template_name=deid_tmpl,
+        dlp_client=FakeDlpClient(),
+    )
+    report = redactor.redact_text_with_report("Contact alex@example.test for itinerary")
+    assert report.used_cloud_dlp is True
+    assert report.redacted_text == "Contact [EMAIL_ADDRESS] for itinerary"
+    assert len(captured_requests) == 1
+    assert captured_requests[0]["parent"] == "projects/demo-proj/locations/us-central1"
+    assert captured_requests[0]["inspect_template_name"] == inspect_tmpl
+    assert captured_requests[0]["deidentify_template_name"] == deid_tmpl
+    assert "inspect_config" not in captured_requests[0]
+    assert "deidentify_config" not in captured_requests[0]
+
+
 def test_structured_json_logging_intent_outcome_and_trace_correlation() -> None:
     exporter = InMemorySpanExporter()
     configure_tracing(service_name="trippilot-test", exporter=exporter)

@@ -56,6 +56,9 @@ CONFIG = TripPilotConfig.from_env()
 REDACTOR = PIIRedactor(
     project_id=CONFIG.gcp_project_id,
     enable_gcp_dlp=CONFIG.enable_gcp_dlp,
+    dlp_location=CONFIG.gcp_region,
+    inspect_template_name=CONFIG.sdp_inspect_template,
+    deidentify_template_name=CONFIG.sdp_deidentify_template,
 )
 
 configure_tracing(

@@ -303,7 +303,13 @@ def build_memory_service(
     return LocalPersistentMemoryService(
         db_path=cfg.memory_db_path,
         redactor=redactor
-        or PIIRedactor(project_id=cfg.gcp_project_id, enable_gcp_dlp=cfg.enable_gcp_dlp),
+        or PIIRedactor(
+            project_id=cfg.gcp_project_id,
+            enable_gcp_dlp=cfg.enable_gcp_dlp,
+            dlp_location=cfg.gcp_region,
+            inspect_template_name=cfg.sdp_inspect_template,
+            deidentify_template_name=cfg.sdp_deidentify_template,
+        ),
     )
 
 
@@ -312,7 +318,11 @@ def get_async_memory_consolidator() -> AsyncMemoryConsolidator:
     """Return the process-wide AsyncMemoryConsolidator."""
     cfg = TripPilotConfig.from_env()
     redactor = PIIRedactor(
-        project_id=cfg.gcp_project_id, enable_gcp_dlp=cfg.enable_gcp_dlp
+        project_id=cfg.gcp_project_id,
+        enable_gcp_dlp=cfg.enable_gcp_dlp,
+        dlp_location=cfg.gcp_region,
+        inspect_template_name=cfg.sdp_inspect_template,
+        deidentify_template_name=cfg.sdp_deidentify_template,
     )
     service = build_memory_service(cfg, redactor=redactor)
     return AsyncMemoryConsolidator(memory_service=service, redactor=redactor)

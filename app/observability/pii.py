@@ -100,10 +100,16 @@ class PIIRedactor:
         *,
         project_id: str | None = None,
         enable_gcp_dlp: bool = False,
+        dlp_location: str = "global",
+        inspect_template_name: str | None = None,
+        deidentify_template_name: str | None = None,
         dlp_client: Any = None,
     ) -> None:
         self._project_id = project_id
         self._enable_gcp_dlp = enable_gcp_dlp
+        self._dlp_location = dlp_location
+        self._inspect_template_name = inspect_template_name
+        self._deidentify_template_name = deidentify_template_name
         self._dlp_client = dlp_client
 
     def _get_dlp_client(self):
@@ -113,39 +119,53 @@ class PIIRedactor:
             self._dlp_client = dlp_v2.DlpServiceClient()
         return self._dlp_client
 
+    def _resolve_dlp_parent(self) -> str:
+        """Align the DLP parent location with any configured regional SDP template."""
+        for tmpl in (self._deidentify_template_name, self._inspect_template_name):
+            if tmpl and "/locations/" in tmpl:
+                parts = tmpl.split("/")
+                loc_idx = parts.index("locations")
+                if loc_idx + 1 < len(parts):
+                    return f"projects/{self._project_id}/locations/{parts[loc_idx + 1]}"
+        return f"projects/{self._project_id}/locations/{self._dlp_location}"
+
     def _deidentify_with_cloud_dlp(self, text: str) -> str | None:
         client = self._get_dlp_client()
         if client is None or not self._project_id:
             return None
-        parent = f"projects/{self._project_id}/locations/global"
-        inspect_config = {
-            "info_types": [
-                {"name": "EMAIL_ADDRESS"},
-                {"name": "PHONE_NUMBER"},
-                {"name": "CREDIT_CARD_NUMBER"},
-                {"name": "PASSPORT"},
-                {"name": "US_SOCIAL_SECURITY_NUMBER"},
-            ]
+        request: dict[str, Any] = {
+            "parent": self._resolve_dlp_parent(),
+            "item": {"value": text},
         }
-        deidentify_config = {
-            "info_type_transformations": {
-                "transformations": [
-                    {
-                        "primitive_transformation": {
-                            "replace_with_info_type_config": {}
-                        }
-                    }
+        if self._inspect_template_name:
+            request["inspect_template_name"] = self._inspect_template_name
+        else:
+            request["inspect_config"] = {
+                "info_types": [
+                    {"name": "EMAIL_ADDRESS"},
+                    {"name": "PHONE_NUMBER"},
+                    {"name": "CREDIT_CARD_NUMBER"},
+                    {"name": "PASSPORT"},
+                    {"name": "US_SOCIAL_SECURITY_NUMBER"},
                 ]
             }
-        }
-        response = client.deidentify_content(
-            request={
-                "parent": parent,
-                "deidentify_config": deidentify_config,
-                "inspect_config": inspect_config,
-                "item": {"value": text},
+
+        if self._deidentify_template_name:
+            request["deidentify_template_name"] = self._deidentify_template_name
+        else:
+            request["deidentify_config"] = {
+                "info_type_transformations": {
+                    "transformations": [
+                        {
+                            "primitive_transformation": {
+                                "replace_with_info_type_config": {}
+                            }
+                        }
+                    ]
+                }
             }
-        )
+
+        response = client.deidentify_content(request=request)
         return response.item.value
 
     def redact_text_with_report(self, text: str) -> RedactionReport:

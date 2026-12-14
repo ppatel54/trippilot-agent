@@ -68,7 +68,7 @@ trippilot_agent (Coordinator · Gemini Flash)
 | **4. Observability & Tracing** | Structured JSON Logging | `app/observability/logging.py` (`structlog` JSON renderer with Cloud Logging `severity` & trace IDs) |
 | | Intent vs. Outcome Capture | `app/plugins/observability_plugin.py` (`log_intent` pre-action + `log_outcome` post-action) |
 | | Distributed Tracing | `app/observability/tracing.py` (OpenTelemetry `TracerProvider` + `CloudTraceSpanExporter`) |
-| | PII Redaction | `app/observability/pii.py` (`PIIRedactor` with Cloud DLP `dlp_v2` adapter + deterministic regex scrubber) |
+| | PII Redaction | `app/observability/pii.py` (`PIIRedactor` with Google Cloud Sensitive Data Protection `dlp_v2` templates + deterministic regex fallback) & `deployment/terraform/single-project/sdp.tf` |
 | **5. Infrastructure & CI** | Automated Evaluation Suites | `tests/eval/datasets/trippilot-golden.json`, `tests/eval/eval_config.yaml`, `tests/unit/` |
 | | Infrastructure as Code & Ops | `deployment/terraform/single-project/`, `agents-cli-manifest.yaml`, `Makefile`, `scripts/deploy_ops.sh`, `.github/workflows/ci.yaml` |
 | | Secure Secret Management | `app/secrets.py` (GCP Secret Manager client + local env fallback) + `deployment/terraform/single-project/secrets.tf` |

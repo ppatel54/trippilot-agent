@@ -33,9 +33,23 @@ resource "google_secret_manager_secret_iam_member" "vertex_sa_secret_accessor" {
   member    = google_project_service_identity.vertex_sa.member
 }
 
+resource "google_secret_manager_secret_iam_member" "agent_identity_secret_accessor" {
+  project   = var.project_id
+  secret_id = google_secret_manager_secret.trippilot_partner_api_key.secret_id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "principal://${google_vertex_ai_reasoning_engine.app.spec[0].effective_identity}"
+}
+
 resource "google_project_iam_member" "vertex_sa_dlp_user" {
   project    = var.project_id
   role       = "roles/dlp.user"
   member     = google_project_service_identity.vertex_sa.member
+  depends_on = [google_project_service.services]
+}
+
+resource "google_project_iam_member" "agent_identity_dlp_user" {
+  project    = var.project_id
+  role       = "roles/dlp.user"
+  member     = "principal://${google_vertex_ai_reasoning_engine.app.spec[0].effective_identity}"
   depends_on = [google_project_service.services]
 }

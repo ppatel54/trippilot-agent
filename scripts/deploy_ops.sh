@@ -122,7 +122,8 @@ case "$cmd" in
     agents-cli deploy \
       --project "$PROJECT_ID" \
       --region "$REGION" \
-      --update-env-vars="ENABLE_GCP_SECRET_MANAGER=true,ENABLE_GCP_DLP=true,ENABLE_CLOUD_TRACE=true"
+      --no-confirm-project \
+      --update-env-vars="LOGS_BUCKET_NAME=${PROJECT_ID}-trippilot-agent-logs,ENABLE_GCP_SECRET_MANAGER=true,ENABLE_GCP_DLP=true,ENABLE_CLOUD_TRACE=true,SDP_INSPECT_TEMPLATE=projects/${PROJECT_ID}/locations/${REGION}/inspectTemplates/trippilot-agent-pii-inspect,SDP_DEIDENTIFY_TEMPLATE=projects/${PROJECT_ID}/locations/${REGION}/deidentifyTemplates/trippilot-agent-pii-deidentify,TRIPPILOT_FAST_MODEL=gemini-3-flash-preview,TRIPPILOT_REASONING_MODEL=gemini-3.1-pro-preview"
     ;;
 
   redeploy)
@@ -137,7 +138,8 @@ case "$cmd" in
     agents-cli deploy \
       --project "$PROJECT_ID" \
       --region "$REGION" \
-      --update-env-vars="ENABLE_GCP_SECRET_MANAGER=true,ENABLE_GCP_DLP=true,ENABLE_CLOUD_TRACE=true"
+      --no-confirm-project \
+      --update-env-vars="LOGS_BUCKET_NAME=${PROJECT_ID}-trippilot-agent-logs,ENABLE_GCP_SECRET_MANAGER=true,ENABLE_GCP_DLP=true,ENABLE_CLOUD_TRACE=true,SDP_INSPECT_TEMPLATE=projects/${PROJECT_ID}/locations/${REGION}/inspectTemplates/trippilot-agent-pii-inspect,SDP_DEIDENTIFY_TEMPLATE=projects/${PROJECT_ID}/locations/${REGION}/deidentifyTemplates/trippilot-agent-pii-deidentify,TRIPPILOT_FAST_MODEL=gemini-3-flash-preview,TRIPPILOT_REASONING_MODEL=gemini-3.1-pro-preview"
     ;;
 
   status)

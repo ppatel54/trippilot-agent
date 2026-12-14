@@ -38,6 +38,8 @@ class TripPilotConfig:
     vertex_search_datastore_id: str | None = None
     agent_engine_id: str | None = None
     model_armor_template: str | None = None
+    sdp_inspect_template: str | None = None
+    sdp_deidentify_template: str | None = None
 
     # Feature toggles for GCP integrations (gracefully fall back locally)
     enable_gcp_secret_manager: bool = False
@@ -88,6 +90,8 @@ class TripPilotConfig:
             vertex_search_datastore_id=os.environ.get("VERTEX_SEARCH_DATASTORE_ID") or None,
             agent_engine_id=os.environ.get("GOOGLE_CLOUD_AGENT_ENGINE_ID") or None,
             model_armor_template=os.environ.get("MODEL_ARMOR_TEMPLATE") or None,
+            sdp_inspect_template=os.environ.get("SDP_INSPECT_TEMPLATE") or None,
+            sdp_deidentify_template=os.environ.get("SDP_DEIDENTIFY_TEMPLATE") or None,
             enable_gcp_secret_manager=_bool("ENABLE_GCP_SECRET_MANAGER", False),
             enable_gcp_dlp=_bool("ENABLE_GCP_DLP", False),
             enable_cloud_trace=_bool(
